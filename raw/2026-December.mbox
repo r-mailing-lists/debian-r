@@ -522,3 +522,71 @@ Dirk
 -- 
 dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
 
+From edd at debian.org  Wed Dec  9 13:56:43 2026
+From: edd at debian.org (Dirk Eddelbuettel)
+Date: Wed, 9 Dec 2026 07:56:43 -0600
+Subject: Re: r-cran-dplyr: autopkgtest regression in testing
+In-Reply-To: <27417.21190.244670.787778@paul.eddelbuettel.com>
+References: <axjdEZqec1oZnt6H@an3as.eu> <axkZVhZZJ5Gdjgnz@kumo.plessy.net> <27417.21190.244670.787778@paul.eddelbuettel.com>
+Message-ID: <27417.24091.95653.133389@paul.eddelbuettel.com>
+
+On 9 December 2026 at 07:08, Dirk Eddelbuettel wrote:
+| 
+| On 9 December 2026 at 18:03, Charles Plessy wrote:
+| | Le Wed, Dec 09, 2026 at 05:46:09AM +0100, Andreas Tille a écrit :
+| | > 
+| | > I try to understand the status of this bug.  It seems the test suite is not
+| | > deactivated (any more) and it is passing.  Can we close this bug now?
+| | 
+| | Hi Andreas,
+| | 
+| | running the CRAN package tests is desactivated everywhere except amd64.
+| | 
+| | https://sources.debian.org/src/r-cran-dplyr/1.2.1-2/debian/tests/control
+| | 
+| | However, it seems that the test that just tries to load the package and do
+| | nothing else still run, but fortunately they pass.
+| 
+| 1) I once knew where to find these, but right now I do not. Which page are
+| you looking at that shows the launches and 'empty passes' for dplyr?
+| 
+| 2) When I look at https://tracker.debian.org/pkg/r-cran-dplyr and related pages
+|    only https://ci.debian.net/packages/r/r-cran-dplyr/ has a bit of red in
+|    older runs such as
+|    https://ci.debian.net/packages/r/r-cran-dplyr/testing/amd64/78228604/
+|    but doesn't that look like a misconfiguraiton?
+
+Equivalently this could go into a Debian-only patch in the test caller, ie
+tests/testthat.R (or tests/tinytest.R).  Maybe a more natural / obvious place.
+
+Dirk
+  
+| | If there is no answer to my email on -devel, or if the answer is not
+| | solving the issue with riscv64, I will remove it from the architectures
+| | that we support for the team-maintained packages.
+| 
+| What you tried in tests/control is elegant, but could you not equally call
+| `uname -m` in debian/tests/run-unit-test and in there explicitly override
+| what we want based on the platform -- i.e. a skipping of tests of riscv64
+| because the uncovered NA behavior, and normal tests everywhere else ?
+| 
+| Dirk
+|  
+| | Have a nice day,
+| | 
+| | Charles
+| | 
+| | -- 
+| | Charles Plessy                         Nagahama, Yomitan, Okinawa, Japan
+| | Debian Med packaging team         http://www.debian.org/devel/debian-med
+| | Tooting from home                  https://framapiaf.org/@charles_plessy
+| | - You  do not have  my permission  to use  this email  to train  an AI -
+| | 
+| 
+| -- 
+| dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
+| 
+
+-- 
+dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
+

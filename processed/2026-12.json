@@ -236,6 +236,26 @@
       "thread_id": "thread-196774a61f8e",
       "thread_depth": 2,
       "month": "2026-12"
+    },
+    {
+      "id": "msg-2a39a06f762b",
+      "message_id": "<27417.24091.95653.133389@paul.eddelbuettel.com>",
+      "from_name": "Dirk Eddelbuettel",
+      "from_email_hash": "447d8de83a7b9c5d61116890bacb6dc0c76aee31b3011a41fb7d3c62dac9042f",
+      "date": "2026-12-09T13:56:43Z",
+      "subject": "Re: r-cran-dplyr: autopkgtest regression in testing",
+      "subject_clean": "r-cran-dplyr: autopkgtest regression in testing",
+      "in_reply_to": "<27417.21190.244670.787778@paul.eddelbuettel.com>",
+      "references": [
+        "<axjdEZqec1oZnt6H@an3as.eu>",
+        "<axkZVhZZJ5Gdjgnz@kumo.plessy.net>",
+        "<27417.21190.244670.787778@paul.eddelbuettel.com>"
+      ],
+      "body_plain": "On 9 December 2026 at 07:08, Dirk Eddelbuettel wrote:\n| \n| On 9 December 2026 at 18:03, Charles Plessy wrote:\n| | Le Wed, Dec 09, 2026 at 05:46:09AM +0100, Andreas Tille a écrit :\n| | > \n| | > I try to understand the status of this bug.  It seems the test suite is not\n| | > deactivated (any more) and it is passing.  Can we close this bug now?\n| | \n| | Hi Andreas,\n| | \n| | running the CRAN package tests is desactivated everywhere except amd64.\n| | \n| | https://sources.debian.org/src/r-cran-dplyr/1.2.1-2/debian/tests/control\n| | \n| | However, it seems that the test that just tries to load the package and do\n| | nothing else still run, but fortunately they pass.\n| \n| 1) I once knew where to find these, but right now I do not. Which page are\n| you looking at that shows the launches and 'empty passes' for dplyr?\n| \n| 2) When I look at https://tracker.debian.org/pkg/r-cran-dplyr and related pages\n|    only https://ci.debian.net/packages/r/r-cran-dplyr/ has a bit of red in\n|    older runs such as\n|    https://ci.debian.net/packages/r/r-cran-dplyr/testing/amd64/78228604/\n|    but doesn't that look like a misconfiguraiton?\n\nEquivalently this could go into a Debian-only patch in the test caller, ie\ntests/testthat.R (or tests/tinytest.R).  Maybe a more natural / obvious place.\n\nDirk\n  \n| | If there is no answer to my email on -devel, or if the answer is not\n| | solving the issue with riscv64, I will remove it from the architectures\n| | that we support for the team-maintained packages.\n| \n| What you tried in tests/control is elegant, but could you not equally call\n| `uname -m` in debian/tests/run-unit-test and in there explicitly override\n| what we want based on the platform -- i.e. a skipping of tests of riscv64\n| because the uncovered NA behavior, and normal tests everywhere else ?\n| \n| Dirk\n|  \n| | Have a nice day,\n| | \n| | Charles\n| | \n| | -- \n| | Charles Plessy                         Nagahama, Yomitan, Okinawa, Japan\n| | Debian Med packaging team         http://www.debian.org/devel/debian-med\n| | Tooting from home                  https://framapiaf.org/@charles_plessy\n| | - You  do not have  my permission  to use  this email  to train  an AI -\n| | \n| \n| -- \n| dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org\n| \n\n-- \ndirk.eddelbuettel.com | @eddelbuettel | edd at debian.org",
+      "body_snippet": "On 9 December 2026 at 07:08, Dirk Eddelbuettel wrote:\n| \n| On 9 December 2026 at 18:03, Charles Plessy wrote:\n| | Le Wed, Dec 09, 2026 at 05:46:09AM +0100, Andreas Tille a écrit :\n| | > \n| | > I try t",
+      "thread_id": "thread-196774a61f8e",
+      "thread_depth": 3,
+      "month": "2026-12"
     }
   ],
   "threads": [
@@ -266,14 +286,14 @@
     {
       "id": "thread-196774a61f8e",
       "subject": "r-cran-dplyr: autopkgtest regression in testing",
-      "message_count": 3,
+      "message_count": 4,
       "participants": [
         "Andreas Tille",
         "Charles Plessy",
         "Dirk Eddelbuettel"
       ],
       "started": "2026-12-09T04:46:09Z",
-      "last_reply": "2026-12-09T13:08:22Z",
+      "last_reply": "2026-12-09T13:56:43Z",
       "root_message_id": "msg-196774a61f8e"
     }
   ]
