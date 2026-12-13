@@ -590,3 +590,120 @@ Dirk
 -- 
 dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
 
+From andreas at an3as.eu  Sun Dec 13 12:46:26 2026
+From: andreas at an3as.eu (Andreas Tille)
+Date: Sun, 13 Dec 2026 13:46:26 +0100
+Subject: Make R dependency generation independent of the apt cache and thus enabling reproducible building
+Message-ID: <ax6TogWhJIsBsyOH@an3as.eu>
+
+Hi
+
+    
+dh-r used grep-aptavail to find the Debian package corresponding to an R
+package.  The result therefore depended on the state of the apt cache,
+which is not reproducible and is empty in minimal sbuild/rebuild
+environments.  In particular Recommends and Suggests were silently
+dropped.
+
+I think the less invasive way to deal with the issue is to have some package
+that reflects the current state of R packages.  It should be frequently updated
+to feature new additions to the cache and if needed update versions to
+fulfill versioned depends.  I have implemented this inside the dh-r-data
+package which was recently accepted.
+
+I've pushed according changes to Git where the package list in dh-r is
+provided by the new dh-r-data package instead.  That list is generated
+from the archive when dh-r-data is built and can be refreshed
+independently of dh-r.  A source package can extend or override the
+mapping in debian/R-packages.
+    
+This fixes the reproducibility of existing packages without requiring
+any change to their packaging.
+
+I'd like to have some review before uploading, thought.
+
+Kind regards
+    Andreas.
+
+-- 
+https://fam-tille.de
+
+From ginggs at debian.org  Sun Dec 13 13:35:34 2026
+From: ginggs at debian.org (Graham Inggs)
+Date: Sun, 13 Dec 2026 12:35:34 -0100
+Subject: Re: Make R dependency generation independent of the apt cache and thus enabling reproducible building
+In-Reply-To: <ax6TogWhJIsBsyOH@an3as.eu>
+References: <ax6TogWhJIsBsyOH@an3as.eu>
+Message-ID: <CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com>
+
+Hi Andreas
+
+Thanks for working on this!
+
+I see that the file R-packages is a list of Debian binary packages and
+their Debian versions.
+
+Would it be worth tracking the upstream versions as well?  I recall we
+have some upstream versions that include a '-' and I think these can
+cause problems for versioned dependencies.  Also, we have some Debian
+versions with an epoch (1:) and upstream do not.
+
+Similarly, would it be worth tracking upstream names?  I have not
+checked, but could there be any that do not have a simple mapping to
+the Debian binary package name?
+
+Regards
+Graham
+
+From edd at debian.org  Sun Dec 13 14:08:27 2026
+From: edd at debian.org (Dirk Eddelbuettel)
+Date: Sun, 13 Dec 2026 08:08:27 -0600
+Subject: Re: Make R dependency generation independent of the apt cache and thus enabling reproducible building
+In-Reply-To: <CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com>
+References: <ax6TogWhJIsBsyOH@an3as.eu> <CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com>
+Message-ID: <27422.42715.138756.609279@paul.eddelbuettel.com>
+
+On 13 December 2026 at 12:35, Graham Inggs wrote:
+| Would it be worth tracking the upstream versions as well?  I recall we
+| have some upstream versions that include a '-' and I think these can
+| cause problems for versioned dependencies.  Also, we have some Debian
+| versions with an epoch (1:) and upstream do not.
+
+I always thought "at some point" someone would sit down and port the version
+comparison that R uses if we wanted it outside of R. You are correct in that
+it folds '-' into '.' for both comparison and printing but remains consistent
+for operations. I.e. in R:
+
+  > as.package_version("1.2-3")  # switches '-' to '.' for display
+  [1] ‘1.2.3’
+  > as.package_version("1.2-3") > c("1.2-2", "1.2-4", "1.2.2", "1.2.4")
+  [1]  TRUE FALSE  TRUE FALSE
+  > 
+
+We do not do that with apt so at one point in the past this was forced:
+packages nlme and foreign (among mine) still have a dot in their Debian
+version.  We later learned that appending Debian versions is fine so when I
+package something like 1.2-3 now it usually becomes 1.2-3-1.
+ 
+| Similarly, would it be worth tracking upstream names?  I have not
+| checked, but could there be any that do not have a simple mapping to
+| the Debian binary package name?
+
+Given that r2u covers all of CRAN (minus one or two handfuls of unbuildable
+ones) I think can assert that 'r-cran-${lower_cased_cran_name}' generally
+works. Of course it does not work backwards as we cannot get the original
+uppercase version from the lower. So keeping the upstream name is indeed what
+I usually do in my data structures (for r2u, say).
+
+I am still scratching my head about why dh-r-data would be needed. In my view
+of the world 'building a source package' has access to full and complete CRAN
+and Debian package information; and once a source does builds so does it as
+well based on the sources built earlier. It worries me a little that it could
+either get stale (not great), and/or require really frequent updates (also
+not great).  But I may be missing why you need it.
+
+Cheers, Dirk
+ 
+-- 
+dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
+
