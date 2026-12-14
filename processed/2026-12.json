@@ -309,6 +309,98 @@
       "thread_id": "thread-6f7e11d449a1",
       "thread_depth": 2,
       "month": "2026-12"
+    },
+    {
+      "id": "msg-155da730f4dd",
+      "message_id": "<ax625BiF3Rum3fuX@an3as.eu>",
+      "from_name": "Andreas Tille",
+      "from_email_hash": "206a78bece3e29051e1ae94ad2e8083d96cfc2349adf15109b8da7f1061d2977",
+      "date": "2026-12-13T15:16:52Z",
+      "subject": "Re: Make R dependency generation independent of the apt cache and thus enabling reproducible building",
+      "subject_clean": "Make R dependency generation independent of the apt cache and thus enabling reproducible building",
+      "in_reply_to": "<27422.42715.138756.609279@paul.eddelbuettel.com>",
+      "references": [
+        "<ax6TogWhJIsBsyOH@an3as.eu>",
+        "<CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com>",
+        "<27422.42715.138756.609279@paul.eddelbuettel.com>"
+      ],
+      "body_plain": "Hi,\n\nAm Sun, Dec 13, 2026 at 08:08:27AM -0600 schrieb Dirk Eddelbuettel:\n> \n> I am still scratching my head about why dh-r-data would be needed. In my view\n> of the world 'building a source package' has access to full and complete CRAN\n> and Debian package information;\n\nThis was my original idea when crafting dh-r.  Unfortunately this has\nchanged since the apt cache is not (reproducibly) available (any more)\nwhich is the point of those bug reports I intend to tackle with the said\nsolution.\n\n> and once a source does builds so does it as\n> well based on the sources built earlier. It worries me a little that it could\n> either get stale (not great), and/or require really frequent updates (also\n> not great).  But I may be missing why you need it.\n\nThis consideration always stopped me from tackling the bug reports.\nHowever, r-cran-guerry will be removed from testing and with it a couple\nof Debian Med packages since reproducible builds are a requirement for\nForky.\n\nThe \"override the mapping in debian/R-packages\" is your fallback if a\nquick update of dh-r-data is not possible / sensible.  I know this is\nall a bit unfortunate - but for the moment the best solution I could\nimagine since it leaves the source code of all packages untouched.\n\nKind regards\n    Andreas.\n\n[1] https://tracker.debian.org/pkg/r-cran-guerry \n\n-- \nhttps://fam-tille.de",
+      "body_snippet": "Hi,\n\nAm Sun, Dec 13, 2026 at 08:08:27AM -0600 schrieb Dirk Eddelbuettel:\n> \n> I am still scratching my head about why dh-r-data would be needed. In my view\n> of the world 'building a source package' h",
+      "thread_id": "thread-6f7e11d449a1",
+      "thread_depth": 3,
+      "month": "2026-12"
+    },
+    {
+      "id": "msg-c00412c47346",
+      "message_id": "<ax63dJ13CmmrYa8f@an3as.eu>",
+      "from_name": "Andreas Tille",
+      "from_email_hash": "206a78bece3e29051e1ae94ad2e8083d96cfc2349adf15109b8da7f1061d2977",
+      "date": "2026-12-13T15:19:16Z",
+      "subject": "Re: Make R dependency generation independent of the apt cache and thus enabling reproducible building",
+      "subject_clean": "Make R dependency generation independent of the apt cache and thus enabling reproducible building",
+      "in_reply_to": "<CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com>",
+      "references": [
+        "<ax6TogWhJIsBsyOH@an3as.eu>",
+        "<CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com>"
+      ],
+      "body_plain": "Hi Graham,\n\nAm Sun, Dec 13, 2026 at 12:35:34PM -0100 schrieb Graham Inggs:\n> Thanks for working on this!\n> \n> I see that the file R-packages is a list of Debian binary packages and\n> their Debian versions.\n> \n> Would it be worth tracking the upstream versions as well?  I recall we\n> have some upstream versions that include a '-' and I think these can\n> cause problems for versioned dependencies.  Also, we have some Debian\n> versions with an epoch (1:) and upstream do not.\n> \n> Similarly, would it be worth tracking upstream names?  I have not\n> checked, but could there be any that do not have a simple mapping to\n> the Debian binary package name?\n\nYou have clearly a point here.  However, the implementation is\nreflecting what we had before - just with the reproducibly option. \nI will have another look / sleep over it but from my perspective\nthose practical cases we have in Debian are covered.\n\nKind regards\n    Andreas.\n\n-- \nhttps://fam-tille.de",
+      "body_snippet": "Hi Graham,\n\nAm Sun, Dec 13, 2026 at 12:35:34PM -0100 schrieb Graham Inggs:\n> Thanks for working on this!\n> \n> I see that the file R-packages is a list of Debian binary packages and\n> their Debian vers",
+      "thread_id": "thread-6f7e11d449a1",
+      "thread_depth": 2,
+      "month": "2026-12"
+    },
+    {
+      "id": "msg-373bfce7d38e",
+      "message_id": "<ax-2kFtfXf9a044x@an3as.eu>",
+      "from_name": "Andreas Tille",
+      "from_email_hash": "ab075941c22f2fbbd1316821ef8188ebb6dd72d786db971a8d133fd6f7f3531f",
+      "date": "2026-12-14T09:27:44Z",
+      "subject": "r-cran-testthat by implicit dependencies",
+      "subject_clean": "r-cran-testthat by implicit dependencies",
+      "in_reply_to": null,
+      "references": [],
+      "body_plain": "Hi,\n\nr-cran-testthat is removed from testing due to this dependency chain:\n\n   r-cran-waldo (Architecture: all)\n   r-cran-diffobj (Build-Depends: r-pkg-team-core-architecture)\n\nI think there are two ways to fix this:\n\n   1. Drop Build-Depends: r-pkg-team-core-architecture from r-cran-diffobj\n      to have it on all architectures\n   2. Add Build-Depends: r-pkg-team-core-architecture to r-cran-testthat\n      and most probably restrict a lot of other Build-Depends and also\n      Test-Depends (most probably we can teach pkg-r-autopkgtest to run\n      tests on core-architecture only)\n\nMy gut feeling says that option 1. is better but before doing anything I\nwould like to ask for confirmation here.\n\nKind regards\n    Andreas.\n\n-- \nhttps://fam-tille.de",
+      "body_snippet": "Hi,\n\nr-cran-testthat is removed from testing due to this dependency chain:\n\n   r-cran-waldo (Architecture: all)\n   r-cran-diffobj (Build-Depends: r-pkg-team-core-architecture)\n\nI think there are two w",
+      "thread_id": "thread-373bfce7d38e",
+      "thread_depth": 0,
+      "month": "2026-12"
+    },
+    {
+      "id": "msg-455944119b2b",
+      "message_id": "<ax-88cDdO2df-TLQ@kumo.plessy.net>",
+      "from_name": "Charles Plessy",
+      "from_email_hash": "83d7ac91fd2c07e9495ceadeb4386807881d0c625673f0aedac7d4809cd3c425",
+      "date": "2026-12-14T09:54:57Z",
+      "subject": "Re: r-cran-testthat by implicit dependencies",
+      "subject_clean": "r-cran-testthat by implicit dependencies",
+      "in_reply_to": "<ax-2kFtfXf9a044x@an3as.eu>",
+      "references": [
+        "<ax-2kFtfXf9a044x@an3as.eu>"
+      ],
+      "body_plain": "Hi Andreas\n\nand everybody,\n\nI am lagging a bit on the bioc transition, riscv64 and teaching\npkg-r-autopkgtest to be smarter but I hope to progress soon.\n\nLe Mon, Dec 14, 2026 at 10:27:44AM +0100, Andreas Tille a écrit :\n> \n>    1. Drop Build-Depends: r-pkg-team-core-architecture from r-cran-diffobj\n>       to have it on all architectures\n\nNo problem. In that case please add it to the whitelist in routine-update.\nIn the near future I hope to (ask Claude to) move this whitelist to dh-r.\n\n>    2. Add Build-Depends: r-pkg-team-core-architecture to r-cran-testthat\n>       and most probably restrict a lot of other Build-Depends and also\n>       Test-Depends (most probably we can teach pkg-r-autopkgtest to run\n>       tests on core-architecture only)\n\nThe best of all worlds would be to run the test but ignore the results on\nnon-core architectures, so that logs are available for grab to volunteers who\nwant to fix issues preventing us to support one architecture for our packages.\nFor riscv64 it is pretty much the same issue everywhere, but earlier we had\npeople from Canonical and IBM offering their help for s390x, and I think\nthat having these logs to feed their AI of choice would be a good start there.\n\nIn the short term, point 1 solves the testthat problem.\n\nHave a nice day,\n\nCharles\n\n-- \nCharles Plessy                         Nagahama, Yomitan, Okinawa, Japan\nDebian Med packaging team         http://www.debian.org/devel/debian-med\nTooting from home                  https://framapiaf.org/@charles_plessy\n- You  do not have  my permission  to use  this email  to train  an AI -",
+      "body_snippet": "Hi Andreas\n\nand everybody,\n\nI am lagging a bit on the bioc transition, riscv64 and teaching\npkg-r-autopkgtest to be smarter but I hope to progress soon.\n\nLe Mon, Dec 14, 2026 at 10:27:44AM +0100, Andr",
+      "thread_id": "thread-373bfce7d38e",
+      "thread_depth": 1,
+      "month": "2026-12"
+    },
+    {
+      "id": "msg-5abad8a60289",
+      "message_id": "<ayANS1UVCgon2AAy@an3as.eu>",
+      "from_name": "Andreas Tille",
+      "from_email_hash": "ab075941c22f2fbbd1316821ef8188ebb6dd72d786db971a8d133fd6f7f3531f",
+      "date": "2026-12-14T15:37:47Z",
+      "subject": "Re: r-cran-testthat by implicit dependencies",
+      "subject_clean": "r-cran-testthat by implicit dependencies",
+      "in_reply_to": "<ax-88cDdO2df-TLQ@kumo.plessy.net>",
+      "references": [
+        "<ax-2kFtfXf9a044x@an3as.eu>",
+        "<ax-88cDdO2df-TLQ@kumo.plessy.net>"
+      ],
+      "body_plain": "Hi Charles,\n\nAm Mon, Dec 14, 2026 at 06:54:57PM +0900 schrieb Charles Plessy:\n> I am lagging a bit on the bioc transition, riscv64 and teaching\n> pkg-r-autopkgtest to be smarter but I hope to progress soon.\n> \n> Le Mon, Dec 14, 2026 at 10:27:44AM +0100, Andreas Tille a écrit :\n> > \n> >    1. Drop Build-Depends: r-pkg-team-core-architecture from r-cran-diffobj\n> >       to have it on all architectures\n> \n> No problem. In that case please add it to the whitelist in routine-update.\n\nDone.\n\n> In the near future I hope to (ask Claude to) move this whitelist to dh-r.\n\nACK, this makes more sense.\n \n> >    2. Add Build-Depends: r-pkg-team-core-architecture to r-cran-testthat\n> >       and most probably restrict a lot of other Build-Depends and also\n> >       Test-Depends (most probably we can teach pkg-r-autopkgtest to run\n> >       tests on core-architecture only)\n> \n> The best of all worlds would be to run the test but ignore the results on\n> non-core architectures, so that logs are available for grab to volunteers who\n> want to fix issues preventing us to support one architecture for our packages.\n> For riscv64 it is pretty much the same issue everywhere, but earlier we had\n> people from Canonical and IBM offering their help for s390x, and I think\n> that having these logs to feed their AI of choice would be a good start there.\n> \n> In the short term, point 1 solves the testthat problem.\n\nAgreed.  For the moment I added a feature to routine-update (not included\ninto the last update):\n\n  * Add an Architecture restriction to debian/tests/control when the\n    autopkgtest dependencies cannot be installed on i386.\n\nThis is extremely helpful when tracking down packages that do not migrate\ndue to failed autopkgtests. \n\nKind regards\n    Andreas.\n\n-- \nhttps://fam-tille.de",
+      "body_snippet": "Hi Charles,\n\nAm Mon, Dec 14, 2026 at 06:54:57PM +0900 schrieb Charles Plessy:\n> I am lagging a bit on the bioc transition, riscv64 and teaching\n> pkg-r-autopkgtest to be smarter but I hope to progress",
+      "thread_id": "thread-373bfce7d38e",
+      "thread_depth": 2,
+      "month": "2026-12"
     }
   ],
   "threads": [
@@ -352,15 +444,27 @@
     {
       "id": "thread-6f7e11d449a1",
       "subject": "Make R dependency generation independent of the apt cache and thus enabling reproducible building",
-      "message_count": 3,
+      "message_count": 5,
       "participants": [
         "Andreas Tille",
         "Dirk Eddelbuettel",
         "Graham Inggs"
       ],
       "started": "2026-12-13T12:46:26Z",
-      "last_reply": "2026-12-13T14:08:27Z",
+      "last_reply": "2026-12-13T15:19:16Z",
       "root_message_id": "msg-6f7e11d449a1"
+    },
+    {
+      "id": "thread-373bfce7d38e",
+      "subject": "r-cran-testthat by implicit dependencies",
+      "message_count": 3,
+      "participants": [
+        "Andreas Tille",
+        "Charles Plessy"
+      ],
+      "started": "2026-12-14T09:27:44Z",
+      "last_reply": "2026-12-14T15:37:47Z",
+      "root_message_id": "msg-373bfce7d38e"
     }
   ]
 }

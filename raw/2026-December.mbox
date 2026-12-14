@@ -707,3 +707,217 @@ Cheers, Dirk
 -- 
 dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
 
+From tille at debian.org  Sun Dec 13 15:16:52 2026
+From: tille at debian.org (Andreas Tille)
+Date: Sun, 13 Dec 2026 16:16:52 +0100
+Subject: Re: Make R dependency generation independent of the apt cache and thus enabling reproducible building
+In-Reply-To: <27422.42715.138756.609279@paul.eddelbuettel.com>
+References: <ax6TogWhJIsBsyOH@an3as.eu> <CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com> <27422.42715.138756.609279@paul.eddelbuettel.com>
+Message-ID: <ax625BiF3Rum3fuX@an3as.eu>
+
+Hi,
+
+Am Sun, Dec 13, 2026 at 08:08:27AM -0600 schrieb Dirk Eddelbuettel:
+> 
+> I am still scratching my head about why dh-r-data would be needed. In my view
+> of the world 'building a source package' has access to full and complete CRAN
+> and Debian package information;
+
+This was my original idea when crafting dh-r.  Unfortunately this has
+changed since the apt cache is not (reproducibly) available (any more)
+which is the point of those bug reports I intend to tackle with the said
+solution.
+
+> and once a source does builds so does it as
+> well based on the sources built earlier. It worries me a little that it could
+> either get stale (not great), and/or require really frequent updates (also
+> not great).  But I may be missing why you need it.
+
+This consideration always stopped me from tackling the bug reports.
+However, r-cran-guerry will be removed from testing and with it a couple
+of Debian Med packages since reproducible builds are a requirement for
+Forky.
+
+The "override the mapping in debian/R-packages" is your fallback if a
+quick update of dh-r-data is not possible / sensible.  I know this is
+all a bit unfortunate - but for the moment the best solution I could
+imagine since it leaves the source code of all packages untouched.
+
+Kind regards
+    Andreas.
+
+[1] https://tracker.debian.org/pkg/r-cran-guerry 
+
+-- 
+https://fam-tille.de
+
+From tille at debian.org  Sun Dec 13 15:19:16 2026
+From: tille at debian.org (Andreas Tille)
+Date: Sun, 13 Dec 2026 16:19:16 +0100
+Subject: Re: Make R dependency generation independent of the apt cache and thus enabling reproducible building
+In-Reply-To: <CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com>
+References: <ax6TogWhJIsBsyOH@an3as.eu> <CAM8zJQtEaCU34zcF8v0gGvsb37Gu2cozC=jV-OVM19KNpGOLnw@mail.gmail.com>
+Message-ID: <ax63dJ13CmmrYa8f@an3as.eu>
+
+Hi Graham,
+
+Am Sun, Dec 13, 2026 at 12:35:34PM -0100 schrieb Graham Inggs:
+> Thanks for working on this!
+> 
+> I see that the file R-packages is a list of Debian binary packages and
+> their Debian versions.
+> 
+> Would it be worth tracking the upstream versions as well?  I recall we
+> have some upstream versions that include a '-' and I think these can
+> cause problems for versioned dependencies.  Also, we have some Debian
+> versions with an epoch (1:) and upstream do not.
+> 
+> Similarly, would it be worth tracking upstream names?  I have not
+> checked, but could there be any that do not have a simple mapping to
+> the Debian binary package name?
+
+You have clearly a point here.  However, the implementation is
+reflecting what we had before - just with the reproducibly option. 
+I will have another look / sleep over it but from my perspective
+those practical cases we have in Debian are covered.
+
+Kind regards
+    Andreas.
+
+-- 
+https://fam-tille.de
+
+From andreas at an3as.eu  Mon Dec 14 09:27:44 2026
+From: andreas at an3as.eu (Andreas Tille)
+Date: Mon, 14 Dec 2026 10:27:44 +0100
+Subject: r-cran-testthat by implicit dependencies
+Message-ID: <ax-2kFtfXf9a044x@an3as.eu>
+
+Hi,
+
+r-cran-testthat is removed from testing due to this dependency chain:
+
+   r-cran-waldo (Architecture: all)
+   r-cran-diffobj (Build-Depends: r-pkg-team-core-architecture)
+
+I think there are two ways to fix this:
+
+   1. Drop Build-Depends: r-pkg-team-core-architecture from r-cran-diffobj
+      to have it on all architectures
+   2. Add Build-Depends: r-pkg-team-core-architecture to r-cran-testthat
+      and most probably restrict a lot of other Build-Depends and also
+      Test-Depends (most probably we can teach pkg-r-autopkgtest to run
+      tests on core-architecture only)
+
+My gut feeling says that option 1. is better but before doing anything I
+would like to ask for confirmation here.
+
+Kind regards
+    Andreas.
+
+-- 
+https://fam-tille.de
+
+From plessy at debian.org  Mon Dec 14 09:54:57 2026
+From: plessy at debian.org (Charles Plessy)
+Date: Mon, 14 Dec 2026 18:54:57 +0900
+Subject: Re: r-cran-testthat by implicit dependencies
+In-Reply-To: <ax-2kFtfXf9a044x@an3as.eu>
+References: <ax-2kFtfXf9a044x@an3as.eu>
+Message-ID: <ax-88cDdO2df-TLQ@kumo.plessy.net>
+
+Hi Andreas
+
+and everybody,
+
+I am lagging a bit on the bioc transition, riscv64 and teaching
+pkg-r-autopkgtest to be smarter but I hope to progress soon.
+
+Le Mon, Dec 14, 2026 at 10:27:44AM +0100, Andreas Tille a écrit :
+> 
+>    1. Drop Build-Depends: r-pkg-team-core-architecture from r-cran-diffobj
+>       to have it on all architectures
+
+No problem. In that case please add it to the whitelist in routine-update.
+In the near future I hope to (ask Claude to) move this whitelist to dh-r.
+
+>    2. Add Build-Depends: r-pkg-team-core-architecture to r-cran-testthat
+>       and most probably restrict a lot of other Build-Depends and also
+>       Test-Depends (most probably we can teach pkg-r-autopkgtest to run
+>       tests on core-architecture only)
+
+The best of all worlds would be to run the test but ignore the results on
+non-core architectures, so that logs are available for grab to volunteers who
+want to fix issues preventing us to support one architecture for our packages.
+For riscv64 it is pretty much the same issue everywhere, but earlier we had
+people from Canonical and IBM offering their help for s390x, and I think
+that having these logs to feed their AI of choice would be a good start there.
+
+In the short term, point 1 solves the testthat problem.
+
+Have a nice day,
+
+Charles
+
+-- 
+Charles Plessy                         Nagahama, Yomitan, Okinawa, Japan
+Debian Med packaging team         http://www.debian.org/devel/debian-med
+Tooting from home                  https://framapiaf.org/@charles_plessy
+- You  do not have  my permission  to use  this email  to train  an AI -
+
+From andreas at an3as.eu  Mon Dec 14 15:37:47 2026
+From: andreas at an3as.eu (Andreas Tille)
+Date: Mon, 14 Dec 2026 16:37:47 +0100
+Subject: Re: r-cran-testthat by implicit dependencies
+In-Reply-To: <ax-88cDdO2df-TLQ@kumo.plessy.net>
+References: <ax-2kFtfXf9a044x@an3as.eu> <ax-88cDdO2df-TLQ@kumo.plessy.net>
+Message-ID: <ayANS1UVCgon2AAy@an3as.eu>
+
+Hi Charles,
+
+Am Mon, Dec 14, 2026 at 06:54:57PM +0900 schrieb Charles Plessy:
+> I am lagging a bit on the bioc transition, riscv64 and teaching
+> pkg-r-autopkgtest to be smarter but I hope to progress soon.
+> 
+> Le Mon, Dec 14, 2026 at 10:27:44AM +0100, Andreas Tille a écrit :
+> > 
+> >    1. Drop Build-Depends: r-pkg-team-core-architecture from r-cran-diffobj
+> >       to have it on all architectures
+> 
+> No problem. In that case please add it to the whitelist in routine-update.
+
+Done.
+
+> In the near future I hope to (ask Claude to) move this whitelist to dh-r.
+
+ACK, this makes more sense.
+ 
+> >    2. Add Build-Depends: r-pkg-team-core-architecture to r-cran-testthat
+> >       and most probably restrict a lot of other Build-Depends and also
+> >       Test-Depends (most probably we can teach pkg-r-autopkgtest to run
+> >       tests on core-architecture only)
+> 
+> The best of all worlds would be to run the test but ignore the results on
+> non-core architectures, so that logs are available for grab to volunteers who
+> want to fix issues preventing us to support one architecture for our packages.
+> For riscv64 it is pretty much the same issue everywhere, but earlier we had
+> people from Canonical and IBM offering their help for s390x, and I think
+> that having these logs to feed their AI of choice would be a good start there.
+> 
+> In the short term, point 1 solves the testthat problem.
+
+Agreed.  For the moment I added a feature to routine-update (not included
+into the last update):
+
+  * Add an Architecture restriction to debian/tests/control when the
+    autopkgtest dependencies cannot be installed on i386.
+
+This is extremely helpful when tracking down packages that do not migrate
+due to failed autopkgtests. 
+
+Kind regards
+    Andreas.
+
+-- 
+https://fam-tille.de
+
