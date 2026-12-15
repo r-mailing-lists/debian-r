@@ -921,3 +921,406 @@ Kind regards
 -- 
 https://fam-tille.de
 
+From tille at debian.org  Mon Dec 14 17:17:51 2026
+From: tille at debian.org (Andreas Tille)
+Date: Mon, 14 Dec 2026 18:17:51 +0100
+Subject: Bug#1157612: r-base: srcfilecopy() records the build time in installed lazy-load databases
+Message-ID: <179726867183.1997393.6138654827152035509@debian.org>
+
+Package: r-base
+Version: 4.6.2-2
+Severity: normal
+Tags: patch
+X-Debbugs-CC: debian-r at lists.debian.org
+
+Dear R maintainers,
+
+R packages that set 'KeepSource: true' in their DESCRIPTION cannot be
+built reproducibly: the installed lazy-load database (R/<pkg>.rdb)
+contains 'srcfilecopy' environments whose 'timestamp' member is the
+wall-clock time of the build.  Two builds from identical sources in
+the same Build-Path therefore differ, which breaks the 'reproducible
+debrebuild' Salsa CI job for such packages.
+
+Concrete example
+----------------
+
+r-cran-dbitest 1.9.1-1 sets 'KeepSource: true' (upstream DESCRIPTION).
+Building the same .dsc twice with
+
+    sbuild --dist=unstable r-cran-dbitest_1.9.1-1.dsc
+
+produces .deb files of 2029548 and 2029540 bytes.  Unpacking both
+shows exactly one differing file:
+
+    usr/lib/R/site-library/DBItest/R/DBItest.rdb
+
+The first serialized value is a 'srcfilecopy' environment.  All of its
+bindings are equal between the two builds (same build path, same install
+path) except for its timestamp:
+
+    build 1: timestamp = 1797262610  (2026-12-14 15:36:50 UTC)
+    build 2: timestamp = 1797262830  (2026-12-14 15:40:30 UTC)
+
+Those are the times at which the two builds installed the package.  The
+rest of the .rdb, the .rdx and all other files are bit-identical, so the
+difference in .deb size comes solely from the compressed timestamp
+bytes.
+
+Root cause
+----------
+
+For a package with keep.source enabled, 'R CMD INSTALL' concatenates the
+R sources into a new file below the installation directory (R/<pkg>) and
+loads the namespace from it.  sys.source() in
+src/library/base/R/source.R:275 creates the source reference with
+
+    srcfile <- srcfilecopy(file, lines, file.mtime(file), isFile = TRUE)
+
+The mtime of that concatenated file is the time it was just written,
+i.e. the build time.  makeLazyLoadDB() then serializes the srcfilecopy
+environment into R/<pkg>.rdb.
+
+R does not consult SOURCE_DATE_EPOCH in this code path.  The existing
+Debian SOURCE_DATE_EPOCH patches cover the DESCRIPTION 'Built:' field
+(tools/R/admin.R, share/make/basepkg.mk), the tools package and the
+methods package ('no-systime-sourceEnvironment'), but not srcfilecopy.
+Since dpkg-buildpackage always sets SOURCE_DATE_EPOCH from the newest
+debian/changelog entry, the value needed for reproducibility is already
+available in the build environment.
+
+Proposed fix
+------------
+
+Prefer SOURCE_DATE_EPOCH in srcfilecopy() when it is set, and fall back
+to the caller-supplied timestamp (or the Sys.time() default) otherwise.
+This covers all callers of srcfilecopy() (sys.source(), source(),
+parse()), and leaves behaviour unchanged when SOURCE_DATE_EPOCH is not
+set.
+
+The patch is attached; in the packaging repository it is
+
+    debian/patches/use_SOURCE_DATE_EPOCH_in_srcfilecopy
+
+and it has been added to debian/patches/series.
+
+Verification
+------------
+
+I applied the patch, built r-base 4.6.2-2 with sbuild, and rebuilt
+r-cran-dbitest 1.9.1-1 twice in the resulting environment (using a local
+test version 4.6.2-2.1 so that the chroot selected the patched
+binaries).  Results:
+
+    unpatched r-base: .deb sizes 2029548 / 2029540, .rdb timestamp =
+        build wall clock
+    patched r-base:   .deb size 2029596 both times, .rdb timestamp =
+        1797247770 (2026-12-14 11:29:30 UTC = SOURCE_DATE_EPOCH), and
+        the two .debs are bit-identical (cmp)
+
+The patched R also built and installed the package successfully, i.e.
+the srcref data is still recorded (only its timestamp changes).
+
+A package-level workaround exists (build with 'KeepSource: false' makes
+the .deb reproducible as well), but it removes source references from
+all installed functions and has to be applied to every affected
+package.  Fixing srcfilecopy() is preferable and helps all packages
+with KeepSource: true.
+
+Thanks,
+Andreas
+From: Andreas Tille <tille at debian.org>
+Date: Mon, 14 Dec 2026 17:12:51 +0100
+Subject: [PATCH] Honour SOURCE_DATE_EPOCH for the timestamps recorded in srcfile copies
+Assisted-By: debian/inferact/deepseek-v4.1-flash-1017
+
+'R CMD INSTALL' concatenates the R sources of a package into a newly
+created file below the installation directory and parses it with
+keep.source enabled when the package sets 'KeepSource: true' in
+DESCRIPTION.  srcfilecopy() records the mtime of that file, which is the
+wall-clock time of the build, in the 'srcfilecopy' environments that are
+serialized into R/<pkg>.rdb.  Two builds from identical sources therefore
+produce different lazy-load databases, and different binary packages.
+
+Prefer the value of SOURCE_DATE_EPOCH when set (as done for reproducible
+builds), falling back to the timestamp supplied by the caller (or the
+Sys.time() default) otherwise, so upstream behaviour is unchanged when
+SOURCE_DATE_EPOCH is not set.
+
+--- a/src/library/base/R/srcfile.R
++++ b/src/library/base/R/srcfile.R
+@@ -106,6 +106,13 @@
+ # srcfilecopy saves a copy of lines from a file
+ 
+ srcfilecopy <- function(filename, lines, timestamp = Sys.time(), isFile = FALSE) {
++    ## Reproducible builds: prefer SOURCE_DATE_EPOCH over the default
++    ## wall-clock time and over build-time file mtimes.  The timestamps
++    ## are serialized into the lazy-load databases of installed packages.
++    sde <- Sys.getenv("SOURCE_DATE_EPOCH")
++    if (nzchar(sde))
++        timestamp <- as.POSIXct(as.numeric(sde), origin = "1970-01-01", tz = "UTC")
++
+     stopifnot(is.character(filename), length(filename) == 1L)
+ 
+     e <- new.env(parent=emptyenv())
+
+From tille at debian.org  Mon Dec 14 19:26:56 2026
+From: tille at debian.org (Andreas Tille)
+Date: Mon, 14 Dec 2026 20:26:56 +0100
+Subject: Re: Bug#1157612: r-base: srcfilecopy() records the build time in installed lazy-load databases
+In-Reply-To: <27424.10397.700121.849765@paul.eddelbuettel.com>
+References: <179726867183.1997393.6138654827152035509@debian.org> <27424.10397.700121.849765@paul.eddelbuettel.com>
+Message-ID: <ayBDAFdUZ4k5a2X2@an3as.eu>
+
+Hi Dirk,
+
+Am Mon, Dec 14, 2026 at 11:34:21AM -0600 schrieb Dirk Eddelbuettel:
+> Nice detailed analysis. Did you do this manually, or did an agent help?
+
+As you noticed in your other mail I've configured my inference.d.n
+client to always add an Assisted-By field.
+
+> If it
+> did, should we name it. (There is no 'policy' I am aware of but it strikes me
+> as the honest thing to do.)
+
+Fully ACK.  I'm all for transparency if its about AI usage.
+  
+> I will apply to patch to our package, and will handle getting it upstream via
+> a bugzilla bug report (one needs an account as an older-school spam limiter,
+> so easier if I do it) and of course giving you credit.
+
+I'm not keen on personal credit.  As I wrote above I consider this to
+much of an honor.  I'm keen on getting the R ecosystem reproducibly
+buildable and the only honor I might deserve is to browse the list of
+packages where this is not the case and striving for a solution by using
+the tools we have.
+
+> Also CCing Kurt
+> Hornik who had previously merged my upstream patches very promptly.
+
+Happy about such a nice cooperation
+   Andreas.
+ 
+-- 
+https://fam-tille.de
+
+From edd at debian.org  Mon Dec 14 19:42:10 2026
+From: edd at debian.org (Dirk Eddelbuettel)
+Date: Mon, 14 Dec 2026 13:42:10 -0600
+Subject: Re: Bug#1157612: r-base: srcfilecopy() records the build time in installed lazy-load databases
+In-Reply-To: <ayBDAFdUZ4k5a2X2@an3as.eu>
+References: <179726867183.1997393.6138654827152035509@debian.org> <27424.10397.700121.849765@paul.eddelbuettel.com> <ayBDAFdUZ4k5a2X2@an3as.eu>
+Message-ID: <27424.18066.727845.182591@paul.eddelbuettel.com>
+
+Hi Andreas,
+
+On 14 December 2026 at 20:26, Andreas Tille wrote:
+| Am Mon, Dec 14, 2026 at 11:34:21AM -0600 schrieb Dirk Eddelbuettel:
+| > Nice detailed analysis. Did you do this manually, or did an agent help?
+| 
+| As you noticed in your other mail I've configured my inference.d.n
+| client to always add an Assisted-By field.
+
+Thumbs-up. As we now have a mailing list debian-inference I wrote the first
+'hello, world' mail asking about tooling tips (though not this one).
+
+What did you use, and how did you instruct it?  Just a line in AGENTS.md or a
+skill file or something more formal?
+ 
+| I'm not keen on personal credit.  As I wrote above I consider this to
+| much of an honor.
+
+It's not for score-keeping, but (even informal and small) credit is really
+the only 'currency' we have in open-source land, so I always tried to give it
+where applicable. 
+
+| I'm keen on getting the R ecosystem reproducibly buildable and the only
+| honor I might deserve is to browse the list of packages where this is not
+| the case and striving for a solution by using the tools we have.
+
+We made huge strides, and in good parts because of agentic help. Some of
+these '.rdb/.rdx files differ' issues were near-impossible to analyse. Or so
+we thought. And then the agents helped. It was good to whittle this down. The
+Debian Inference service helped a lot (and I leaned on a Claude user for one
+other issue; by now I am quite confident deepseek-v4.1-flash or kimi-k3.1
+could have done it too).
+
+Your patch is now effectively 'the sixths of six' against r-base, and we got
+to 100% of itself / most packages with the initial five I did somewhat
+recently.  While I was handling this bug report and patch of yours (via a
+full CI run at github first, and then the appropriate bugzilla report for R
+itself) I noticed / remembered that Michael Chirio (now CC'ed too) had tagged
+me two weeks ago ... on what is likely the same issue. He builds 'in bulk' at
+Google and noticed `vctrs` had the same issue.  Your patch seems simpler.
+
+We're clearly getting there. One kick at the can at a time. The finish is close.
+
+Cheers, Dirk
+ 
+| > Also CCing Kurt
+| > Hornik who had previously merged my upstream patches very promptly.
+| 
+| Happy about such a nice cooperation
+|    Andreas.
+|  
+| -- 
+| https://fam-tille.de
+
+-- 
+dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
+
+From tille at debian.org  Mon Dec 14 21:46:00 2026
+From: tille at debian.org (Andreas Tille)
+Date: Mon, 14 Dec 2026 22:46:00 +0100
+Subject: Re: Bug#1157612: r-base: srcfilecopy() records the build time in installed lazy-load databases
+In-Reply-To: <27424.18066.727845.182591@paul.eddelbuettel.com>
+References: <179726867183.1997393.6138654827152035509@debian.org> <27424.10397.700121.849765@paul.eddelbuettel.com> <ayBDAFdUZ4k5a2X2@an3as.eu> <27424.18066.727845.182591@paul.eddelbuettel.com>
+Message-ID: <ayBjmARQ_ZKPBcPI@an3as.eu>
+
+Hi Dirk,
+
+Am Mon, Dec 14, 2026 at 01:42:10PM -0600 schrieb Dirk Eddelbuettel:
+> | As you noticed in your other mail I've configured my inference.d.n
+> | client to always add an Assisted-By field.
+> 
+> Thumbs-up. As we now have a mailing list debian-inference I wrote the first
+> 'hello, world' mail asking about tooling tips (though not this one).
+> 
+> What did you use, and how did you instruct it?  Just a line in AGENTS.md or a
+> skill file or something more formal?
+
+Way more easy ;-)
+
+  Prompt: If you create a patch always add the model + version in the
+  field Assisted-By.
+
+Or something like this.  This ended up in
+
+$ grep -B2 -A5 Assisted-By ~/.config/opencode/AGENTS.md 
+`pkg-config` command.
+
+## Quilt patches: always add an Assisted-By line
+
+Every new or modified `debian/patches/*.patch` must contain an
+`Assisted-By:` trailer in its header, in the form:
+
+    Assisted-By: $MODEL $VERSION
+
+Replace `$MODEL` and `$VERSION` with the actual model name and version that
+produced the change. Do not omit this line.
+
+## Git: always commit your latest changes
+
+I'm using opencode inside a VM to ensure that the agent has no access
+to my local files.  I admit that actually sending the bug report by
+the agent was an accident.  I wanted to file the bug report myself and
+was assuming I just get a prepared text I could edit afterwards.  This
+worked once with an older model perfectly as intended.  In this case
+the prompt
+
+  If I understood correctly you prefer to fix the problem in r-base and
+  I agree this makes sense.  I've created a clone of the packaging git in
+  ~/r-base.  Please create a patch and an according bug report describing
+  the problem in detail.
+
+even triggered a call of reportbug.  So I will probably "configure"
+the assistant by another advise to not really sent any bug report but
+just create the template for me and let me sent myself.
+
+> | I'm not keen on personal credit.  As I wrote above I consider this to
+> | much of an honor.
+> 
+> It's not for score-keeping, but (even informal and small) credit is really
+> the only 'currency' we have in open-source land, so I always tried to give it
+> where applicable. 
+
+I repeat I do not really mind about it in this specific case.
+ 
+> | I'm keen on getting the R ecosystem reproducibly buildable and the only
+> | honor I might deserve is to browse the list of packages where this is not
+> | the case and striving for a solution by using the tools we have.
+> 
+> We made huge strides, and in good parts because of agentic help. Some of
+> these '.rdb/.rdx files differ' issues were near-impossible to analyse. Or so
+> we thought. And then the agents helped. It was good to whittle this down. The
+> Debian Inference service helped a lot (and I leaned on a Claude user for one
+> other issue; by now I am quite confident deepseek-v4.1-flash or kimi-k3.1
+> could have done it too).
+
+I confirm it helps tackling those tasks which would have taken me more
+time than I could spent on the actual problem and would have never even
+started without that help.
+ 
+> Your patch is now effectively 'the sixths of six' against r-base, and we got
+> to 100% of itself / most packages with the initial five I did somewhat
+> recently.  While I was handling this bug report and patch of yours (via a
+> full CI run at github first, and then the appropriate bugzilla report for R
+> itself) I noticed / remembered that Michael Chirio (now CC'ed too) had tagged
+> me two weeks ago ... on what is likely the same issue. He builds 'in bulk' at
+> Google and noticed `vctrs` had the same issue.  Your patch seems simpler.
+
+Happy if it helps but I'm hesitating to call it "mine".
+ 
+> We're clearly getting there. One kick at the can at a time. The finish is close.
+  
+It seems so.
+
+Kind regards
+    Andreas.
+
+-- 
+https://fam-tille.de
+
+From edd at debian.org  Mon Dec 14 22:14:16 2026
+From: edd at debian.org (Dirk Eddelbuettel)
+Date: Mon, 14 Dec 2026 16:14:16 -0600
+Subject: Re: Bug#1157612: r-base: srcfilecopy() records the build time in installed lazy-load databases
+In-Reply-To: <ayBjmARQ_ZKPBcPI@an3as.eu>
+References: <179726867183.1997393.6138654827152035509@debian.org> <27424.10397.700121.849765@paul.eddelbuettel.com> <ayBDAFdUZ4k5a2X2@an3as.eu> <27424.18066.727845.182591@paul.eddelbuettel.com> <ayBjmARQ_ZKPBcPI@an3as.eu>
+Message-ID: <27424.27192.522291.886998@paul.eddelbuettel.com>
+
+Hi Andreas,
+
+Got it, thanks. I am (still) in "very paranoid" mode, and only the agent work
+on _copies_ of projects. I created a new top-level directory ~/lab/ for that,
+subprojects then therein. I also ask for explicit _patches_ (and the
+assisted-by is a nice idea, will add to the relevant skills.md) and never let
+iteven see my ~/git/ trees -- and certainly do not let it commit.
+
+For all this I am relying quite a bit on bubblewrap / bwrap as documented on
+Lucas's helpful site [0]. It needs a few lines for it to make R work.  So when I
+gave that recent 1 hour talk on 'programming with local models' I included a
+snapshot [1] of I call bwrap for opencode work (often around R).
+
+Dirk
+
+[0] https://inference.debian.net/doc#quick-start-guide, expand between 4) and 5)
+[1] https://github.com/eddelbuettel/talk-programming-with-local-models/blob/main/resources/bubblewrap/bwroc.sh
+
+-- 
+dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
+
+From edd at debian.org  Tue Dec 15 16:29:43 2026
+From: edd at debian.org (Dirk Eddelbuettel)
+Date: Tue, 15 Dec 2026 10:29:43 -0600
+Subject: Re: Bug#1157612: r-base: srcfilecopy() records the build time in installed lazy-load databases
+In-Reply-To: <27424.27192.522291.886998@paul.eddelbuettel.com>
+References: <179726867183.1997393.6138654827152035509@debian.org> <27424.10397.700121.849765@paul.eddelbuettel.com> <ayBDAFdUZ4k5a2X2@an3as.eu> <27424.18066.727845.182591@paul.eddelbuettel.com> <ayBjmARQ_ZKPBcPI@an3as.eu> <27424.27192.522291.886998@paul.eddelbuettel.com>
+Message-ID: <27425.27383.667689.516984@paul.eddelbuettel.com>
+
+For completeness, and as noticed in the GitHub pull request used to test this
+in the common R continuous integration, this has now been merged upstream as
+commit r91102 in SVN and will be in R 4.7.0 next April.
+
+The bug report itself is already closed as I also sent a patch package to
+incoming yesterday.
+
+Andreas, if you see other r-{cran,bioc}-* not building reproducibly by all
+means let the patches roll in <wink>.  Thanks again for this one.
+
+Dirk
+
+-- 
+dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
+
