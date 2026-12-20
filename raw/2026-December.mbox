@@ -1324,3 +1324,91 @@ Dirk
 -- 
 dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
 
+From tille at debian.org  Sat Dec 19 19:26:14 2026
+From: tille at debian.org (Andreas Tille)
+Date: Sat, 19 Dec 2026 20:26:14 +0100
+Subject: Re: Bug#1157612: r-base: srcfilecopy() records the build time in installed lazy-load databases
+In-Reply-To: <27425.27383.667689.516984@paul.eddelbuettel.com>
+References: <179726867183.1997393.6138654827152035509@debian.org> <27424.10397.700121.849765@paul.eddelbuettel.com> <ayBDAFdUZ4k5a2X2@an3as.eu> <27424.18066.727845.182591@paul.eddelbuettel.com> <ayBjmARQ_ZKPBcPI@an3as.eu> <27424.27192.522291.886998@paul.eddelbuettel.com> <27425.27383.667689.516984@paul.eddelbuettel.com>
+Message-ID: <aybaVkEg3Z_Fau51@an3as.eu>
+
+Hi Dirk,
+
+Am Tue, Dec 15, 2026 at 10:29:43AM -0600 schrieb Dirk Eddelbuettel:
+> For completeness, and as noticed in the GitHub pull request used to test this
+> in the common R continuous integration, this has now been merged upstream as
+> commit r91102 in SVN and will be in R 4.7.0 next April.
+
+Cool, thanks a lot!
+
+I wonder whether next April is a bit dense timing with the current release
+schedule.
+ 
+> The bug report itself is already closed as I also sent a patch package to
+> incoming yesterday.
+> 
+> Andreas, if you see other r-{cran,bioc}-* not building reproducibly by all
+> means let the patches roll in <wink>.  Thanks again for this one.
+
+You are perfectly welcome.
+
+Kind regards
+    Andreas. 
+
+-- 
+https://fam-tille.de
+
+From edd at debian.org  Sat Dec 19 19:36:41 2026
+From: edd at debian.org (Dirk Eddelbuettel)
+Date: Sat, 19 Dec 2026 13:36:41 -0600
+Subject: Re: Bug#1157612: r-base: srcfilecopy() records the build time in installed lazy-load databases
+In-Reply-To: <aybaVkEg3Z_Fau51@an3as.eu>
+References: <179726867183.1997393.6138654827152035509@debian.org> <27424.10397.700121.849765@paul.eddelbuettel.com> <ayBDAFdUZ4k5a2X2@an3as.eu> <27424.18066.727845.182591@paul.eddelbuettel.com> <ayBjmARQ_ZKPBcPI@an3as.eu> <27424.27192.522291.886998@paul.eddelbuettel.com> <27425.27383.667689.516984@paul.eddelbuettel.com> <aybaVkEg3Z_Fau51@an3as.eu>
+Message-ID: <27430.56521.506809.183017@paul.eddelbuettel.com>
+
+On 19 December 2026 at 20:26, Andreas Tille wrote:
+| Am Tue, Dec 15, 2026 at 10:29:43AM -0600 schrieb Dirk Eddelbuettel:
+| > For completeness, and as noticed in the GitHub pull request used to test this
+| > in the common R continuous integration, this has now been merged upstream as
+| > commit r91102 in SVN and will be in R 4.7.0 next April.
+| 
+| Cool, thanks a lot!
+| 
+| I wonder whether next April is a bit dense timing with the current release
+| schedule.
+
+Sorry, two schedules:
+
+- in Debian itself: we have r-base/debian/patches/*
+
+- in R upstream: in R-devel aka R 4.8.0 due next April.
+
+Martin Maechler just cleaned things up a little more wrapped the
+SOURCE_DATE_EPOCH 'pickup' inside a helper functions, and made most of the
+six patches (one was on a different) tool use them.  See here for the GH copy
+of that commit
+  https://github.com/r-devel/r-svn/commit/a31069aebd81d7c1ca6de9bb5f026734cae9ba38
+
+So we are all good. Debian is 'covered', and I can 'unset' the patches we
+currently carry for this come April.  I did not make that all that clear
+above but it was really meant just "for completness".
+
+Dirk
+
+| > The bug report itself is already closed as I also sent a patch package to
+| > incoming yesterday.
+| > 
+| > Andreas, if you see other r-{cran,bioc}-* not building reproducibly by all
+| > means let the patches roll in <wink>.  Thanks again for this one.
+| 
+| You are perfectly welcome.
+| 
+| Kind regards
+|     Andreas. 
+| 
+| -- 
+| https://fam-tille.de
+
+-- 
+dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
+
