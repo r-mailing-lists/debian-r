@@ -1412,3 +1412,79 @@ Dirk
 -- 
 dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
 
+From andreas at an3as.eu  Wed Dec 23 20:44:01 2026
+From: andreas at an3as.eu (Andreas Tille)
+Date: Wed, 23 Dec 2026 21:44:01 +0100
+Subject: Fix for clubSandwich
+Message-ID: <aywykdCXH4dcxZ0d@an3as.eu>
+
+Hi James,
+
+I had to apply this patch
+
+    https://salsa.debian.org/r-pkg-team/r-cran-clubsandwich/-/blob/master/debian/patches/fix-numeric-fixed-effects.patch?ref_type=heads
+
+to pass the test successfully with version 0.7.1
+
+Kind regards
+    Andreas.
+
+-- 
+https://fam-tille.de
+
+From edd at debian.org  Wed Dec 23 20:54:45 2026
+From: edd at debian.org (Dirk Eddelbuettel)
+Date: Wed, 23 Dec 2026 14:54:45 -0600
+Subject: Re: Fix for clubSandwich
+In-Reply-To: <aywykdCXH4dcxZ0d@an3as.eu>
+References: <aywykdCXH4dcxZ0d@an3as.eu>
+Message-ID: <27436.13589.461011.600154@paul.eddelbuettel.com>
+
+Andreas,
+
+On 23 December 2026 at 21:44, Andreas Tille wrote:
+| I had to apply this patch
+| 
+|     https://salsa.debian.org/r-pkg-team/r-cran-clubsandwich/-/blob/master/debian/patches/fix-numeric-fixed-effects.patch?ref_type=heads
+| 
+| to pass the test successfully with version 0.7.1
+
+Looks plausible but how do you reconcile this with the fact that a) all tests
+are passing at CRAN as can be seen on the usual results page at
+
+  https://cloud.r-project.org/web/checks/check_results_clubSandwich.html
+
+and b) also at r-universe (spanning three deployment architectures as well as
+several R versions) as can be seen at
+
+  https://jepusto.r-universe.dev/clubSandwich
+
+where it is at version 0.7.1.9999?
+
+If it fails "just for us" at Debian, could that not be a Debian-specific issue?
+
+Dirk
+
+-- 
+dirk.eddelbuettel.com | @eddelbuettel | edd at debian.org
+
+From tille at debian.org  Thu Dec 24 07:12:27 2026
+From: tille at debian.org (Andreas Tille)
+Date: Thu, 24 Dec 2026 08:12:27 +0100
+Subject: Re: Fix for clubSandwich
+In-Reply-To: <CAFUVuJyZA7juHpnNO1orsqB59U6cDQK5ohbsBvZeJ5tm-EZ=vw@mail.gmail.com>
+References: <aywykdCXH4dcxZ0d@an3as.eu> <27436.13589.461011.600154@paul.eddelbuettel.com> <CAFUVuJyZA7juHpnNO1orsqB59U6cDQK5ohbsBvZeJ5tm-EZ=vw@mail.gmail.com>
+Message-ID: <ayzF2xXZvpZB3hHO@an3as.eu>
+
+Hi James,
+
+Am Wed, Dec 23, 2026 at 05:32:35PM -0600 schrieb James Pustejovsky:
+> There does seem to be a bug here, although only when the fixest package is
+> not installed. I've added the patch to the development version, which will
+> ship with the next version of clubSandwich sometime in January.
+
+Thanks a lot, Andreas.
+
+-- 
+https://fam-tille.de
+
